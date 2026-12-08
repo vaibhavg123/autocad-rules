@@ -6,7 +6,7 @@
       "keywords": ["CLG"]
     },
     {
-      "layer": "1_MAIN_TEXTS",
+      "layer": "2_MAIN_TEXTS",
       "keywords": ["BEDROOM", "GARAGE", "BATH"]
     }
   ]
