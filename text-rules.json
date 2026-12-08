@@ -1,13 +1,62 @@
 {
   "caseSensitive": false,
-  "rules": [
+  "prefixSequence": true,
+  "textRules": [
     {
-      "layer": "1_CLG",
-      "keywords": ["CLG"]
+      "priority": 1,
+      "layer": "CLG",
+      "action": "hide",
+      "keywords": ["CLG", "CEILING"]
     },
     {
-      "layer": "2_MAIN_TEXTS",
-      "keywords": ["BEDROOM", "GARAGE", "BATH"]
+      "priority": 2,
+      "layer": "MAIN_TEXTS",
+      "action": "lock",
+      "keywords": ["BEDROOM", "GARAGE", "BATH", "KITCHEN", "LIVING", "DINING", "BALCONY"]
+    },
+    {
+      "priority": 3,
+      "layer": "UNWANTED_TEXT",
+      "action": "freeze",
+      "keywords": ["NTS", "TBD", "T.B.D", "DRAFT", "WIP", "REV ", "REVISION", "DO NOT SCALE", "NOTE:"]
+    },
+    {
+      "priority": 4,
+      "layer": "FURNITURE_CLEANUP",
+      "action": "hide",
+      "keywords": ["SOFA", "BED", "WARDROBE", "TABLE", "CHAIR", "FRIDGE", "WASHING"]
+    }
+  ],
+  "entityRules": [
+    {
+      "priority": 5,
+      "type": "SOLID_HATCH",
+      "layer": "HATCH_SOLID",
+      "action": "freeze"
+    },
+    {
+      "priority": 6,
+      "type": "DIMENSIONS",
+      "layer": "DIMS",
+      "action": "lock"
+    },
+    {
+      "priority": 7,
+      "type": "LEADERS",
+      "layer": "DIMS",
+      "action": "lock"
+    },
+    {
+      "priority": 8,
+      "type": "WIPEOUTS",
+      "layer": "WIPEOUTS",
+      "action": "hide"
+    },
+    {
+      "priority": 9,
+      "type": "CONSTRUCTION_LINES",
+      "layer": "CONST_LINES",
+      "action": "freeze"
     }
   ]
 }
