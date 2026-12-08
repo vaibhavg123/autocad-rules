@@ -2,11 +2,11 @@
   "caseSensitive": false,
   "rules": [
     {
-      "layer": "_CLG",
+      "layer": "1_CLG",
       "keywords": ["CLG"]
     },
     {
-      "layer": "_MAIN_TEXTS",
+      "layer": "1_MAIN_TEXTS",
       "keywords": ["BEDROOM", "GARAGE", "BATH"]
     }
   ]
