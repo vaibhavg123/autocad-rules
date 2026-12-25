@@ -1,110 +1,140 @@
 ;;; ==========================================================================
-;;; sh_text_clean_loader.lsp
-;;; Local AutoCAD loader (keep unchanged).
-;;; Pulls latest config & core logic directly from GitHub on every run.
-;;; Commands: CLEANTEXT, CLEANTEXT_OFFLINE
+;;; config_libraries.lsp  (Hosted on GitHub)
+;;; Edit settings and text libraries directly here.
+;;; Format: "Find = Replace" (rename + sort)  |  "Find" (sort only)
 ;;; ==========================================================================
-(vl-load-com)
 
-;; 1. GitHub Raw Base URL (must end with /)
-(setq *SH-GITHUB-BASE* "https://raw.githubusercontent.com/abc789/autocad-rules/main/")
+(setq *SH-CFG*
+  (list
+    (cons 'LAYER_CEILING  "Ceiling Height")
+    (cons 'LAYER_ROOMS    "Room Names")
+    (cons 'LAYER_ROOMS2   "Room Names 2")
+    (cons 'LAYER_DIMS     "Dimensions")
+    (cons 'LAYER_SMALL    "Small")
 
-;; 2. Optional: GitHub Personal Access Token for PRIVATE repos (leave "" for public)
-(setq *SH-GITHUB-TOKEN* "")
+    (cons 'DO_CEILING     T)
+    (cons 'DO_ROOMS       T)
+    (cons 'DO_ROOMS2      T)
+    (cons 'DO_DIMS        T)
+    (cons 'DO_SMALL       T)
 
-(defun sh--cache-dir ( / tmp dir)
-  (setq tmp (getenv "TEMP"))
-  (if (not tmp) (setq tmp "C:\\Temp"))
-  (setq dir (strcat tmp "\\sh_text_clean_cache"))
-  (if (not (vl-file-directory-p dir)) (vl-mkdir dir))
-  dir
-)
-
-;; Method 1: Windows built-in curl.exe
-(defun sh--curl-download (url outPath / sh cmd rc authHdr)
-  (if (findfile outPath) (vl-file-delete outPath))
-  (setq authHdr
-    (if (and *SH-GITHUB-TOKEN* (> (strlen *SH-GITHUB-TOKEN*) 0))
-      (strcat " -H \"Authorization: Bearer " *SH-GITHUB-TOKEN* "\"")
-      ""
-    )
-  )
-  (setq cmd (strcat "cmd /c curl -fsSL --max-time 15 -A \"AutoCAD-LISP\""
-                    authHdr " \"" url "\" -o \"" outPath "\""))
-  (setq sh (vl-catch-all-apply 'vlax-create-object '("WScript.Shell")))
-  (if (and sh (not (vl-catch-all-error-p sh)))
-    (progn
-      (setq rc (vl-catch-all-apply 'vlax-invoke (list sh 'Run cmd 0 :vlax-true)))
-      (vl-catch-all-apply 'vlax-release-object (list sh))
-      (and (numberp rc) (= rc 0) (findfile outPath) (> (vl-file-size outPath) 10))
-    )
-    nil
+    (cons 'SKIP_EXISTING_LAYERS       T)     ; ignore texts already in Small, Room Names, Ceiling Height
+    (cons 'DRY_RUN                    nil)   ; T = count only, change nothing
+    (cons 'KEEP_CASE                  T)     ; BED 4 -> BEDROOM 4
+    (cons 'MAX_TEXT_LEN               80)    ; skip longer texts
+    (cons 'PAIR_MAX_DIST              120.0) ; max distance (drawing units) for split room/small pairs
+    (cons 'CEILING_PAIR_MAX_DIST      120.0) ; max distance for height + CEILING pairs
+    (cons 'JOIN_CEILING_PAIRS         T)     ; join height + CEILING on 1 line
+    (cons 'REPLACE_CLG                T)     ; CLG / CLG. -> CEILING
+    (cons 'JOIN_SPLIT_PAIRS           T)     ; join split room/small pairs
+    (cons 'KEEP_TWO_LINE_BREAK        T)     ; T = join with \P (2 lines for MTEXT), nil = space
+    (cons 'CENTER_ALL_TEXT_AT_END     T)     ; center-justify processed texts
+    (cons 'CENTER_ONLY_SORTED_TEXT    nil)   ; nil = all scanned texts, T = only sorted texts
   )
 )
 
-;; Method 2: PowerShell fallback (TLS 1.2)
-(defun sh--ps-download (url outPath / sh cmd rc hdr)
-  (if (findfile outPath) (vl-file-delete outPath))
-  (setq hdr
-    (if (and *SH-GITHUB-TOKEN* (> (strlen *SH-GITHUB-TOKEN*) 0))
-      (strcat " -Headers @{Authorization='Bearer " *SH-GITHUB-TOKEN* "'}")
-      ""
-    )
-  )
-  (setq cmd (strcat "powershell -NoProfile -ExecutionPolicy Bypass -Command \""
-                    "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; "
-                    "Invoke-WebRequest -UseBasicParsing -TimeoutSec 15" hdr
-                    " -Uri '" url "' -OutFile '" outPath "'\""))
-  (setq sh (vl-catch-all-apply 'vlax-create-object '("WScript.Shell")))
-  (if (and sh (not (vl-catch-all-error-p sh)))
-    (progn
-      (setq rc (vl-catch-all-apply 'vlax-invoke (list sh 'Run cmd 0 :vlax-true)))
-      (vl-catch-all-apply 'vlax-release-object (list sh))
-      (and (numberp rc) (= rc 0) (findfile outPath) (> (vl-file-size outPath) 10))
-    )
-    nil
+(setq *SH-LIB-ROOMS*
+  '(
+    "Bed 2 = Bedroom 2"
+    "Bed 3 = Bedroom 3"
+    "Bed 4 = Bedroom 4"
+    "Bed 5 = Bedroom 5"
+    "Bed 6 = Bedroom 6"
+    "Bedroom 2"
+    "Bedroom 3"
+    "Bedroom 4"
+    "Bedroom 5"
+    "Bedroom 6"
+    "B 2 = Bath 2"
+    "B 3 = Bath 3"
+    "B 4 = Bath 4"
+    "B 5 = Bath 5"
+    "B 6 = Bath 6"
+    "Bath 2"
+    "Bath 3"
+    "Bath 4"
+    "Bath 5"
+    "Bath 6"
+    "Bath 7"
+    "MSTR Bath = Master Bath"
+    "His Closet"
+    "Hers Closet"
+    "His"
+    "Her"
+    "Hers"
+    "Utility"
+    "Casual Dining"
+    "Dining"
+    "Kitchen"
+    "Pantry"
+    "Media"
+    "Entry"
+    "Jr Master"
+    "Covered Porch"
+    "Porte Cochere"
+    "Guest Suite"
+    "M Bath"
+    "M Bed"
+    "One Car Garage"
+    "Two Car Garage"
+    "1 Car Garage = One Car Garage"
+    "2 Car Garage = Two Car Garage"
+    "Study"
+    "Cov. Entry"
+    "Cov. Patio"
+    "Pwdr"
+    "Foyer"
+    "Closet"
+    "Attic"
+    "Game Room"
+    "pdr"
+    "2 Story"
+    "Laundry"
+    "Family Room"
+    "Family Center"
+    "MUD ROOM"
+    "Master Bath"
+    "Master Bedroom"
+    "POCKET OFFICE"
+    "WIC = W.I.C."
   )
 )
 
-(defun sh--fetch-and-load (filename offline / url cachePath stamp ok)
-  (setq cachePath (strcat (sh--cache-dir) "\\" filename))
-  (if (not offline)
-    (progn
-      (setq stamp (rtos (getvar "DATE") 2 8))
-      (setq url (strcat *SH-GITHUB-BASE* filename "?t=" stamp))
-      (setq ok (sh--curl-download url cachePath))
-      (if (not ok) (setq ok (sh--ps-download url cachePath)))
-      (if (not ok)
-        (princ (strcat "\n[CleanText] Warning: Could not download " filename ". Using local cache."))
-      )
-    )
-  )
-  (if (findfile cachePath)
-    (progn (load cachePath) T)
-    (progn (princ (strcat "\n[CleanText] ERROR: Missing file " cachePath)) nil)
+(setq *SH-LIB-ROOMS2*
+  '(
+    "First Floor"
+    "1st Floor = First Floor"
+    "Second Floor"
+    "2nd Floor = Second Floor"
+    "Third Floor"
+    "Basement"
+    "Lower Level"
+    "Upper Level"
+    "Main Level"
   )
 )
 
-(defun c:CLEANTEXT ( / ok1 ok2)
-  (princ "\n[CleanText] Syncing latest rules from GitHub...")
-  (setq ok1 (sh--fetch-and-load "config_libraries.lsp" nil))
-  (setq ok2 (sh--fetch-and-load "sh_text_clean_core.lsp" nil))
-  (if (and ok1 ok2 (member (type sh-text-clean-run) '(SUBR USUBR)))
-    (sh-text-clean-run)
-    (princ "\n[CleanText] Failed to start. Check internet connection or GitHub repo.")
+(setq *SH-LIB-SMALL*
+  '(
+    "OPT. SLIDING DOORS"
+    "OPT. CAB"
+    "OPT. FREE STANDING TUB"
+    "OPT. FRENCH DOORS"
+    "OPT. DOORS"
+    "OPT. DOOR"
+    "OPT. MUD BENCH"
+    "OPT. SINK & CAB."
+    "OPT. CAB."
+    "OPT. SINK"
+    "OPT. Bar"
+    "OPT. FIREPLACE = OPT. FIREPLACE"
   )
-  (princ)
 )
 
-(defun c:CLEANTEXT_OFFLINE ( / ok1 ok2)
-  (setq ok1 (sh--fetch-and-load "config_libraries.lsp" T))
-  (setq ok2 (sh--fetch-and-load "sh_text_clean_core.lsp" T))
-  (if (and ok1 ok2 (member (type sh-text-clean-run) '(SUBR USUBR)))
-    (sh-text-clean-run)
-    (princ "\n[CleanText] No cached files found. Run CLEANTEXT online once first.")
+(setq *SH-LIB-CEILING*
+  '(
+    "CLG"
+    "ceiling height"
+    "CPT./SLOPE TO 9'-0\" CLG. = 9'-0\" CEILING"
   )
-  (princ)
 )
-
-(princ "\n[CleanText] Ready. Commands: CLEANTEXT, CLEANTEXT_OFFLINE")
-(princ)
