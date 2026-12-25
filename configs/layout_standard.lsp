@@ -141,6 +141,8 @@
   '(
     "CLG"
     "ceiling height"
+    "9'-0\" CEILING"
+    "CPT./9'-0\" CLG. = 9'-0\" CEILING"
     "CPT./SLOPE TO 9'-0\" CLG. = 9'-0\" CEILING"
     "CPT./SLOPE TO 10'-0\" CLG. = 10'-0\" CEILING"
     "H.S./9'-0\" CLG. = 9'-0\" CEILING"
