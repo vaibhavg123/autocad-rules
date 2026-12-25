@@ -87,6 +87,11 @@
     "Closet"
     "Attic"
     "Game Room"
+    "Great Room"
+    "Primary Bath"
+    "Primary Suite"
+    "Porch"
+    "Powder"
     "pdr"
     "2 Story"
     "Laundry"
@@ -96,6 +101,7 @@
     "Master Bath"
     "Master Bedroom"
     "POCKET OFFICE"
+    "W.I.C."
     "WIC = W.I.C."
   )
 )
