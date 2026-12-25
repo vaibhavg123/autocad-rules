@@ -1,7 +1,7 @@
 ;;; ==========================================================================
 ;;; panel_manifest.lsp  (Hosted on GitHub)
 ;;; Mirrors views/layer_organizer.html:
-;;;   - Layout Dropdown (separate config_libraries.lsp per layout)
+;;;   - Layout Dropdown + Refresh button (syncs latest manifest & config from GitHub)
 ;;;   - 3 Tabs: Home (4 grouped cards) | Settings | Scale % Calculator
 ;;; ==========================================================================
 
@@ -102,11 +102,12 @@
   out
 )
 
-;; Shared DCL header: Layout Dropdown + Segmented Tab Bar
+;; Shared DCL header: Layout Dropdown + Refresh Button + Segmented Tab Bar
 (defun sh--write-dcl-header (f activeTab)
   (princ "  : boxed_row {\n" f)
   (princ "    label = \"Layout Config (GitHub)\";\n" f)
-  (princ "    : popup_list { key = \"layout_dd\"; width = 38; }\n" f)
+  (princ "    : popup_list { key = \"layout_dd\"; width = 28; }\n" f)
+  (princ "    : button { key = \"btn_refresh\"; label = \"Refresh\"; fixed_width = true; }\n" f)
   (princ "  }\n" f)
   (princ "  : row {\n" f)
   (princ (strcat "    : button { key = \"tab_home\";     label = \"" (if (= activeTab "home")     "[ Home ]"     "Home")     "\"; }\n") f)
@@ -200,14 +201,15 @@
   )
 )
 
-;; Bind shared header controls (Layout dropdown + Tab switching)
+;; Bind shared header controls (Layout dropdown + Refresh + Tab switching)
 (defun sh--bind-header ( )
   (start_list "layout_dd")
   (foreach item *SH-LAYOUTS* (add_list (car item)))
   (end_list)
   (if (>= *SH-LAST-LAYOUT-IDX* (length *SH-LAYOUTS*)) (setq *SH-LAST-LAYOUT-IDX* 0))
   (set_tile "layout_dd" (itoa *SH-LAST-LAYOUT-IDX*))
-  (action_tile "layout_dd" "(setq *SH-LAST-LAYOUT-IDX* (atoi $value))")
+  (action_tile "layout_dd"    "(setq *SH-LAST-LAYOUT-IDX* (atoi $value))")
+  (action_tile "btn_refresh"  "(done_dialog 3)")
 
   (action_tile "tab_home"     "(setq *SH-ACTIVE-TAB* \"home\")     (done_dialog 2)")
   (action_tile "tab_settings" "(setq *SH-ACTIVE-TAB* \"settings\") (done_dialog 2)")
@@ -246,7 +248,7 @@
         selTool   nil
         status    2)
 
-  ;; Tab loop: status 2 = switch tab, 0 = close, 1 = run selected tool
+  ;; Tab loop: status 2 = switch tab, 3 = refresh from GitHub, 0 = close, 1 = run selected tool
   (while (= status 2)
     (setq dlgName
       (cond
@@ -298,7 +300,20 @@
 
   (unload_dialog dclId)
 
-  ;; Execute selected tool AFTER dialog closes
+  ;; Handle Refresh from GitHub (status = 3)
+  (if (= status 3)
+    (progn
+      (princ "\n[SHPanel] Refreshing latest panel & config from GitHub...")
+      (sh-fetch-and-load "panel_manifest.lsp" nil)
+      (if (and *SH-LAYOUTS* (< *SH-LAST-LAYOUT-IDX* (length *SH-LAYOUTS*)))
+        (sh-fetch-and-load (cdr (nth *SH-LAST-LAYOUT-IDX* *SH-LAYOUTS*)) nil)
+      )
+      (princ "\n[SHPanel] Refresh complete.")
+      (sh-open-panel nil)
+    )
+  )
+
+  ;; Execute selected tool AFTER dialog closes (status = 1)
   (if (and (= status 1) (numberp selTool))
     (progn
       (setq layoutPair (nth *SH-LAST-LAYOUT-IDX* *SH-LAYOUTS*)
