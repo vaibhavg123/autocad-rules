@@ -42,6 +42,7 @@
         ("Rename Texts"                    "scripts/sh_rename_texts.lsp"    sh-rename-texts-run)
         ("Clean Layer Names"               "scripts/sh_clean_layers.lsp"    sh-clean-layers-run)
         ("Text Background"                 "scripts/sh_text_bg.lsp"         sh-text-bg-run)
+        ("Flatten All Layers"              "scripts/sh_flatten_layers.lsp"  sh-flatten-layers-run)
       )
     )
   )
