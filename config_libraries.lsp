@@ -1,0 +1,140 @@
+;;; ==========================================================================
+;;; config_libraries.lsp  (Hosted on GitHub)
+;;; Edit settings and text libraries directly here.
+;;; Format: "Find = Replace" (rename + sort)  |  "Find" (sort only)
+;;; ==========================================================================
+
+(setq *SH-CFG*
+  (list
+    (cons 'LAYER_CEILING  "Ceiling Height")
+    (cons 'LAYER_ROOMS    "Room Names")
+    (cons 'LAYER_ROOMS2   "Room Names 2")
+    (cons 'LAYER_DIMS     "Dimensions")
+    (cons 'LAYER_SMALL    "Small")
+
+    (cons 'DO_CEILING     T)
+    (cons 'DO_ROOMS       T)
+    (cons 'DO_ROOMS2      T)
+    (cons 'DO_DIMS        T)
+    (cons 'DO_SMALL       T)
+
+    (cons 'SKIP_EXISTING_LAYERS       T)     ; ignore texts already in Small, Room Names, Ceiling Height
+    (cons 'DRY_RUN                    nil)   ; T = count only, change nothing
+    (cons 'KEEP_CASE                  T)     ; BED 4 -> BEDROOM 4
+    (cons 'MAX_TEXT_LEN               80)    ; skip longer texts
+    (cons 'PAIR_MAX_DIST              120.0) ; max distance (drawing units) for split room/small pairs
+    (cons 'CEILING_PAIR_MAX_DIST      120.0) ; max distance for height + CEILING pairs
+    (cons 'JOIN_CEILING_PAIRS         T)     ; join height + CEILING on 1 line
+    (cons 'REPLACE_CLG                T)     ; CLG / CLG. -> CEILING
+    (cons 'JOIN_SPLIT_PAIRS           T)     ; join split room/small pairs
+    (cons 'KEEP_TWO_LINE_BREAK        T)     ; T = join with \P (2 lines for MTEXT), nil = space
+    (cons 'CENTER_ALL_TEXT_AT_END     T)     ; center-justify processed texts
+    (cons 'CENTER_ONLY_SORTED_TEXT    nil)   ; nil = all scanned texts, T = only sorted texts
+  )
+)
+
+(setq *SH-LIB-ROOMS*
+  '(
+    "Bed 2 = Bedroom 2"
+    "Bed 3 = Bedroom 3"
+    "Bed 4 = Bedroom 4"
+    "Bed 5 = Bedroom 5"
+    "Bed 6 = Bedroom 6"
+    "Bedroom 2"
+    "Bedroom 3"
+    "Bedroom 4"
+    "Bedroom 5"
+    "Bedroom 6"
+    "B 2 = Bath 2"
+    "B 3 = Bath 3"
+    "B 4 = Bath 4"
+    "B 5 = Bath 5"
+    "B 6 = Bath 6"
+    "Bath 2"
+    "Bath 3"
+    "Bath 4"
+    "Bath 5"
+    "Bath 6"
+    "Bath 7"
+    "MSTR Bath = Master Bath"
+    "His Closet"
+    "Hers Closet"
+    "His"
+    "Her"
+    "Hers"
+    "Utility"
+    "Casual Dining"
+    "Dining"
+    "Kitchen"
+    "Pantry"
+    "Media"
+    "Entry"
+    "Jr Master"
+    "Covered Porch"
+    "Porte Cochere"
+    "Guest Suite"
+    "M Bath"
+    "M Bed"
+    "One Car Garage"
+    "Two Car Garage"
+    "1 Car Garage = One Car Garage"
+    "2 Car Garage = Two Car Garage"
+    "Study"
+    "Cov. Entry"
+    "Cov. Patio"
+    "Pwdr"
+    "Foyer"
+    "Closet"
+    "Attic"
+    "Game Room"
+    "pdr"
+    "2 Story"
+    "Laundry"
+    "Family Room"
+    "Family Center"
+    "MUD ROOM"
+    "Master Bath"
+    "Master Bedroom"
+    "POCKET OFFICE"
+    "WIC = W.I.C."
+  )
+)
+
+(setq *SH-LIB-ROOMS2*
+  '(
+    "First Floor"
+    "1st Floor = First Floor"
+    "Second Floor"
+    "2nd Floor = Second Floor"
+    "Third Floor"
+    "Basement"
+    "Lower Level"
+    "Upper Level"
+    "Main Level"
+  )
+)
+
+(setq *SH-LIB-SMALL*
+  '(
+    "OPT. SLIDING DOORS"
+    "OPT. CAB"
+    "OPT. FREE STANDING TUB"
+    "OPT. FRENCH DOORS"
+    "OPT. DOORS"
+    "OPT. DOOR"
+    "OPT. MUD BENCH"
+    "OPT. SINK & CAB."
+    "OPT. CAB."
+    "OPT. SINK"
+    "OPT. Bar"
+    "OPT. FIREPLACE = OPT. FIREPLACE"
+  )
+)
+
+(setq *SH-LIB-CEILING*
+  '(
+    "CLG"
+    "ceiling height"
+    "CPT./SLOPE TO 9'-0\" CLG. = 9'-0\" CEILING"
+  )
+)
