@@ -1,6 +1,8 @@
 ;;; ==========================================================================
 ;;; panel_manifest.lsp  (Hosted on GitHub)
-;;; Edit *SH-LAYOUTS* and *SH-TOOLS* directly on GitHub to update the panel.
+;;; Mirrors views/layer_organizer.html:
+;;;   - Layout Dropdown (separate config_libraries.lsp per layout)
+;;;   - 3 Tabs: Home (4 grouped cards) | Settings | Scale % Calculator
 ;;; ==========================================================================
 
 ;; 1. DROPDOWN LAYOUTS: ("Display Name" . "github/path/to/config_libraries.lsp")
@@ -12,49 +14,184 @@
   )
 )
 
-;; 2. TOOL BUTTONS: ("Button Label" "github/path/to/script.lsp" 'entry-function-name)
-(setq *SH-TOOLS*
+;; 2. HOME TAB GROUPS & BUTTONS
+;; Format: ("Group Title" ( ("Button Label" "github/script.lsp" entry-fn-symbol) ... ))
+(setq *SH-GROUPS*
   '(
-    ("Clean Texts"          "scripts/sh_text_clean_core.lsp"  sh-text-clean-run)
-    ("Clean Graphics"       "scripts/sh_graphic_clean.lsp"    sh-graphic-clean-run)
-    ("Apply Text Standards" "scripts/sh_apply_standards.lsp"  sh-apply-standards-run)
-    ("Align Vertical"       "scripts/sh_align_vertical.lsp"   sh-align-vertical-run)
+    ("1. Clean plan"
+      (
+        ("Clean Graphics"                  "scripts/sh_graphic_clean.lsp"   sh-graphic-clean-run)
+        ("Clean Texts"                     "scripts/sh_text_clean_core.lsp" sh-text-clean-run)
+        ("Combine Split + Rename + Center" "scripts/sh_text_step2.lsp"      sh-text-step2-run)
+      )
+    )
+    ("2. Format text"
+      (
+        ("Apply Standards"                 "scripts/sh_apply_standards.lsp" sh-apply-standards-run)
+        ("Align Vertical"                  "scripts/sh_align_vertical.lsp"  sh-align-vertical-run)
+      )
+    )
+    ("3. Colour"
+      (
+        ("Apply Option Color"              "scripts/sh_apply_color.lsp"     sh-apply-color-run)
+        ("Option Tint Fill"                "scripts/sh_apply_tint_fill.lsp" sh-apply-tint-fill-run)
+      )
+    )
+    ("4. Tools"
+      (
+        ("Rename Texts"                    "scripts/sh_rename_texts.lsp"    sh-rename-texts-run)
+        ("Clean Layer Names"               "scripts/sh_clean_layers.lsp"    sh-clean-layers-run)
+        ("Text Background"                 "scripts/sh_text_bg.lsp"         sh-text-bg-run)
+      )
+    )
   )
 )
 
-;; Remember last selected dropdown index during the AutoCAD session
+;; Session state defaults
 (if (null *SH-LAST-LAYOUT-IDX*) (setq *SH-LAST-LAYOUT-IDX* 0))
+(if (null *SH-ACTIVE-TAB*)      (setq *SH-ACTIVE-TAB* "home"))
+(if (null *SH-SCALE-IN1*)       (setq *SH-SCALE-IN1* "0.5998"))
+(if (null *SH-SCALE-IN2*)       (setq *SH-SCALE-IN2* ""))
+(if (null *SH-PANEL-OPTS*)
+  (setq *SH-PANEL-OPTS*
+    (list
+      (cons 'gfxConvert    "0")
+      (cons 'gfxExisting   "1")
+      (cons 'gfxHatch      "1")
+      (cons 'gfxFill       "1")
+      (cons 'gfxWhite      "1")
+      (cons 'gfxZeroSize   "1")
+      (cons 'gfxZeroStroke "1")
+      (cons 'gfxLines      "1")
+      (cons 'gfxOther      "1")
+      (cons 'colorHex      "#0a2041")
+      (cons 'tintHex       "#5E7E94")
+      (cons 'alignSpacing  "0")
+      (cons 'alignRadius   "60")
+    )
+  )
+)
 
-;; Dynamically build the DCL dialog file in %TEMP%
-(defun sh--build-dcl ( / dclPath f idx tool)
-  (setq dclPath (strcat (sh--cache-dir) "\\sh_panel.dcl"))
+(defun sh--opt-get (k) (cdr (assoc k *SH-PANEL-OPTS*)))
+(defun sh--opt-set (k v)
+  (setq *SH-PANEL-OPTS* (subst (cons k v) (assoc k *SH-PANEL-OPTS*) *SH-PANEL-OPTS*))
+)
+
+(defun sh--copy-clipboard (txt / sh cmd)
+  (setq sh (vl-catch-all-apply 'vlax-create-object '("WScript.Shell")))
+  (if (and sh (not (vl-catch-all-error-p sh)))
+    (progn
+      (setq cmd (strcat "cmd /c echo|set /p=\"" txt "\"|clip"))
+      (vl-catch-all-apply 'vlax-invoke (list sh 'Run cmd 0 :vlax-true))
+      (vl-catch-all-apply 'vlax-release-object (list sh))
+      T
+    )
+    nil
+  )
+)
+
+;; Flatten all tools into a linear list for button index lookup
+(defun sh--flat-tools ( / out grp item)
+  (setq out '())
+  (foreach grp *SH-GROUPS*
+    (foreach item (cadr grp)
+      (setq out (append out (list item)))
+    )
+  )
+  out
+)
+
+;; Shared DCL header: Layout Dropdown + Segmented Tab Bar
+(defun sh--write-dcl-header (f activeTab)
+  (princ "  : boxed_row {\n" f)
+  (princ "    label = \"Layout Config (GitHub)\";\n" f)
+  (princ "    : popup_list { key = \"layout_dd\"; width = 38; }\n" f)
+  (princ "  }\n" f)
+  (princ "  : row {\n" f)
+  (princ (strcat "    : button { key = \"tab_home\";     label = \"" (if (= activeTab "home")     "[ Home ]"     "Home")     "\"; }\n") f)
+  (princ (strcat "    : button { key = \"tab_settings\"; label = \"" (if (= activeTab "settings") "[ Settings ]" "Settings") "\"; }\n") f)
+  (princ (strcat "    : button { key = \"tab_scale\";    label = \"" (if (= activeTab "scale")    "[ Scale % ]"  "Scale %")  "\"; }\n") f)
+  (princ "  }\n" f)
+  (princ "  spacer_1;\n" f)
+)
+
+;; Build the 3-tab DCL file dynamically in %TEMP%
+(defun sh--build-dcl ( / dclPath f idx grp tool)
+  (setq dclPath (strcat (sh--cache-dir) "\\sh_layer_organizer.dcl"))
   (setq f (open dclPath "w"))
   (if f
     (progn
-      (princ "sh_panel : dialog {\n" f)
-      (princ "  label = \"AutoCAD Plan Tools (GitHub Synced)\";\n" f)
+      ;; ==================== TAB 1: HOME ====================
+      (princ "sh_tab_home : dialog {\n" f)
+      (princ "  label = \"Layer Organizer — Home\";\n" f)
+      (sh--write-dcl-header f "home")
+      (setq idx 0)
+      (foreach grp *SH-GROUPS*
+        (princ "  : boxed_column {\n" f)
+        (princ (strcat "    label = \"" (car grp) "\";\n") f)
+        (foreach tool (cadr grp)
+          (princ (strcat "    : button { key = \"btn_" (itoa idx) "\"; label = \"" (car tool) "\"; width = 38; }\n") f)
+          (setq idx (1+ idx))
+        )
+        (princ "  }\n" f)
+      )
+      (princ "  spacer_1;\n" f)
+      (princ "  : button { key = \"cancel\"; label = \"Close\"; is_cancel = true; fixed_width = true; alignment = centered; }\n" f)
+      (princ "}\n\n" f)
+
+      ;; ==================== TAB 2: SETTINGS ====================
+      (princ "sh_tab_settings : dialog {\n" f)
+      (princ "  label = \"Layer Organizer — Settings\";\n" f)
+      (sh--write-dcl-header f "settings")
       (princ "  : boxed_column {\n" f)
-      (princ "    label = \"1. Select Layout Config\";\n" f)
-      (princ "    : popup_list {\n" f)
-      (princ "      key = \"layout_dd\";\n" f)
-      (princ "      label = \"Layout:\";\n" f)
-      (princ "      width = 36;\n" f)
+      (princ "    label = \"Graphics Cleaning Parameters\";\n" f)
+      (princ "    : row {\n" f)
+      (princ "      : column {\n" f)
+      (princ "        : toggle { key = \"gfxConvert\";    label = \"Convert broken dashes\"; }\n" f)
+      (princ "        : toggle { key = \"gfxExisting\";   label = \"Move existing dashed\"; }\n" f)
+      (princ "        : toggle { key = \"gfxHatch\";      label = \"Hatch\"; }\n" f)
+      (princ "        : toggle { key = \"gfxFill\";       label = \"Fill colour graphics\"; }\n" f)
+      (princ "        : toggle { key = \"gfxWhite\";      label = \"  incl. white fills\"; }\n" f)
+      (princ "      }\n" f)
+      (princ "      : column {\n" f)
+      (princ "        : toggle { key = \"gfxZeroSize\";   label = \"Zero-size objects\"; }\n" f)
+      (princ "        : toggle { key = \"gfxZeroStroke\"; label = \"Zero-stroke paths\"; }\n" f)
+      (princ "        : toggle { key = \"gfxLines\";      label = \"Remaining lines\"; }\n" f)
+      (princ "        : toggle { key = \"gfxOther\";      label = \"Everything else\"; }\n" f)
+      (princ "      }\n" f)
       (princ "    }\n" f)
       (princ "  }\n" f)
-      (princ "  spacer_1;\n" f)
       (princ "  : boxed_column {\n" f)
-      (princ "    label = \"2. Run Tool\";\n" f)
-      (setq idx 0)
-      (foreach tool *SH-TOOLS*
-        (princ (strcat "    : button { key = \"btn_" (itoa idx) "\"; label = \"" (car tool) "\"; width = 36; }\n") f)
-        (setq idx (1+ idx))
-      )
+      (princ "    label = \"Colours & Vertical Alignment\";\n" f)
+      (princ "    : edit_box { key = \"colorHex\";     label = \"Option Hex Colour:\";    edit_width = 12; }\n" f)
+      (princ "    : edit_box { key = \"tintHex\";      label = \"Tint Hex Colour:\";      edit_width = 12; }\n" f)
+      (princ "    : edit_box { key = \"alignSpacing\"; label = \"Vertical Spacing (pt):\"; edit_width = 12; }\n" f)
+      (princ "    : edit_box { key = \"alignRadius\";  label = \"Search Radius (pt):\";   edit_width = 12; }\n" f)
+      (princ "  }\n" f)
+      (princ "  : text { label = \"Note: Text libraries are loaded from the selected GitHub layout.\"; }\n" f)
+      (princ "  spacer_1;\n" f)
+      (princ "  : button { key = \"cancel\"; label = \"Close\"; is_cancel = true; fixed_width = true; alignment = centered; }\n" f)
+      (princ "}\n\n" f)
+
+      ;; ==================== TAB 3: SCALE % ====================
+      (princ "sh_tab_scale : dialog {\n" f)
+      (princ "  label = \"Layer Organizer — Scale %\";\n" f)
+      (sh--write-dcl-header f "scale")
+      (princ "  : boxed_column {\n" f)
+      (princ "    label = \"Scale Percentage Calculator (in)\";\n" f)
+      (princ "    : edit_box { key = \"scale_in1\"; label = \"Input 1 (Target in):\"; edit_width = 14; }\n" f)
+      (princ "    : edit_box { key = \"scale_in2\"; label = \"Input 2 (Base in):\";   edit_width = 14; }\n" f)
+      (princ "    spacer_1;\n" f)
+      (princ "    : row {\n" f)
+      (princ "      : text   { key = \"scale_res\";  label = \"Scale Value: —\"; width = 24; }\n" f)
+      (princ "      : button { key = \"scale_copy\"; label = \"Copy\"; fixed_width = true; }\n" f)
+      (princ "    }\n" f)
+      (princ "    : text { key = \"scale_msg\"; label = \"Enter two positive inch values.\"; width = 38; }\n" f)
       (princ "  }\n" f)
       (princ "  spacer_1;\n" f)
-      (princ "  : row {\n" f)
-      (princ "    : button { key = \"cancel\"; label = \"Close\"; is_cancel = true; fixed_width = true; }\n" f)
-      (princ "  }\n" f)
+      (princ "  : button { key = \"cancel\"; label = \"Close\"; is_cancel = true; fixed_width = true; alignment = centered; }\n" f)
       (princ "}\n" f)
+
       (close f)
       dclPath
     )
@@ -62,49 +199,109 @@
   )
 )
 
-;; Open the panel, then fetch & execute the chosen layout config + tool script
-(defun sh-open-panel (offline / dclPath dclId selTool idx layoutPair toolSpec
-                                cfgPath scriptPath fnSym okCfg okScr)
-  (setq dclPath (sh--build-dcl))
-  (if (null dclPath)
-    (progn (princ "\n[SHPanel] ERROR: Could not create DCL file.") (exit))
-  )
-
-  (setq dclId (load_dialog dclPath))
-  (if (not (new_dialog "sh_panel" dclId))
-    (progn (princ "\n[SHPanel] ERROR: Could not open dialog.") (exit))
-  )
-
-  ;; Populate layout dropdown
+;; Bind shared header controls (Layout dropdown + Tab switching)
+(defun sh--bind-header ( )
   (start_list "layout_dd")
   (foreach item *SH-LAYOUTS* (add_list (car item)))
   (end_list)
-
-  (if (>= *SH-LAST-LAYOUT-IDX* (length *SH-LAYOUTS*))
-    (setq *SH-LAST-LAYOUT-IDX* 0)
-  )
+  (if (>= *SH-LAST-LAYOUT-IDX* (length *SH-LAYOUTS*)) (setq *SH-LAST-LAYOUT-IDX* 0))
   (set_tile "layout_dd" (itoa *SH-LAST-LAYOUT-IDX*))
   (action_tile "layout_dd" "(setq *SH-LAST-LAYOUT-IDX* (atoi $value))")
 
-  ;; Bind each tool button to close dialog and return its index
-  (setq selTool nil idx 0)
-  (foreach tool *SH-TOOLS*
-    (action_tile
-      (strcat "btn_" (itoa idx))
-      (strcat "(setq selTool " (itoa idx) ") (done_dialog 1)")
+  (action_tile "tab_home"     "(setq *SH-ACTIVE-TAB* \"home\")     (done_dialog 2)")
+  (action_tile "tab_settings" "(setq *SH-ACTIVE-TAB* \"settings\") (done_dialog 2)")
+  (action_tile "tab_scale"    "(setq *SH-ACTIVE-TAB* \"scale\")    (done_dialog 2)")
+  (action_tile "cancel"       "(done_dialog 0)")
+)
+
+;; Live scale calculator updater
+(defun sh--update-scale-ui ( / n1 n2 pct sRes)
+  (setq n1 (distof *SH-SCALE-IN1* 2)
+        n2 (distof *SH-SCALE-IN2* 2))
+  (if (and n1 n2 (> n1 0.0) (> n2 0.0))
+    (progn
+      (setq pct  (* (/ n1 n2) 100.0)
+            sRes (rtos pct 2 3))
+      (setq *SH-SCALE-LAST* sRes)
+      (set_tile "scale_res" (strcat "Scale Value: " sRes))
+      (set_tile "scale_msg" (strcat *SH-SCALE-IN1* " / " *SH-SCALE-IN2* " x 100 = " sRes))
     )
-    (setq idx (1+ idx))
+    (progn
+      (setq *SH-SCALE-LAST* "")
+      (set_tile "scale_res" "Scale Value: —")
+      (set_tile "scale_msg" "Enter two positive inch values (e.g. 0.5998 and 0.4604).")
+    )
+  )
+)
+
+;; Main entry point called by local sh_panel_loader.lsp
+(defun sh-open-panel (offline / dclPath dclId status selTool flatTools idx dlgName
+                                layoutPair toolSpec cfgPath scriptPath fnSym okCfg okScr)
+  (setq dclPath (sh--build-dcl))
+  (if (null dclPath) (progn (princ "\n[SHPanel] ERROR: Could not create DCL file.") (exit)))
+
+  (setq dclId     (load_dialog dclPath)
+        flatTools (sh--flat-tools)
+        selTool   nil
+        status    2)
+
+  ;; Tab loop: status 2 = switch tab, 0 = close, 1 = run selected tool
+  (while (= status 2)
+    (setq dlgName
+      (cond
+        ((= *SH-ACTIVE-TAB* "settings") "sh_tab_settings")
+        ((= *SH-ACTIVE-TAB* "scale")    "sh_tab_scale")
+        (T                              "sh_tab_home")
+      )
+    )
+    (if (not (new_dialog dlgName dclId))
+      (progn (setq status 0) (princ "\n[SHPanel] ERROR: Could not open dialog."))
+      (progn
+        (sh--bind-header)
+
+        ;; Tab-specific bindings
+        (cond
+          ((= *SH-ACTIVE-TAB* "home")
+           (setq idx 0)
+           (foreach tool flatTools
+             (action_tile (strcat "btn_" (itoa idx))
+               (strcat "(setq selTool " (itoa idx) ") (done_dialog 1)"))
+             (setq idx (1+ idx))
+           )
+          )
+
+          ((= *SH-ACTIVE-TAB* "settings")
+           (foreach k '(gfxConvert gfxExisting gfxHatch gfxFill gfxWhite gfxZeroSize gfxZeroStroke gfxLines gfxOther colorHex tintHex alignSpacing alignRadius)
+             (set_tile (vl-symbol-name k) (sh--opt-get k))
+             (action_tile (vl-symbol-name k) (strcat "(sh--opt-set '" (vl-symbol-name k) " $value)"))
+           )
+          )
+
+          ((= *SH-ACTIVE-TAB* "scale")
+           (set_tile "scale_in1" *SH-SCALE-IN1*)
+           (set_tile "scale_in2" *SH-SCALE-IN2*)
+           (sh--update-scale-ui)
+           (action_tile "scale_in1" "(setq *SH-SCALE-IN1* $value) (sh--update-scale-ui)")
+           (action_tile "scale_in2" "(setq *SH-SCALE-IN2* $value) (sh--update-scale-ui)")
+           (action_tile "scale_copy"
+             "(if (and *SH-SCALE-LAST* (> (strlen *SH-SCALE-LAST*) 0))
+                (progn (sh--copy-clipboard *SH-SCALE-LAST*)
+                       (set_tile \"scale_msg\" (strcat \"Copied to clipboard: \" *SH-SCALE-LAST*))))")
+          )
+        )
+
+        (setq status (start_dialog))
+      )
+    )
   )
 
-  (action_tile "cancel" "(done_dialog 0)")
-  (start_dialog)
   (unload_dialog dclId)
 
   ;; Execute selected tool AFTER dialog closes
-  (if (numberp selTool)
+  (if (and (= status 1) (numberp selTool))
     (progn
       (setq layoutPair (nth *SH-LAST-LAYOUT-IDX* *SH-LAYOUTS*)
-            toolSpec   (nth selTool *SH-TOOLS*)
+            toolSpec   (nth selTool flatTools)
             cfgPath    (cdr layoutPair)
             scriptPath (cadr toolSpec)
             fnSym      (caddr toolSpec))
