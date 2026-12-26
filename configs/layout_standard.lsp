@@ -139,6 +139,7 @@
     "OPT. CAB."
     "OPT. SINK"
     "OPT. Bar"
+    "Tankless WH"
     "DW"
     "D.W."
     "REF."
