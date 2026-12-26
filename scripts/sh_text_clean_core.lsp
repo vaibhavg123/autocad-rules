@@ -43,6 +43,7 @@
   (setq s (sh-rx-replace "''" s "\"" nil))            ; AutoCAD double-apostrophe -> "
   (setq s (sh-rx-replace "[\\r\\n\\t]+" s " " nil))
   (setq s (sh-rx-replace "\\s+" s " " nil))
+  (setq s (sh-rx-replace "\\s*/\\s*" s "/" nil))      ; fix multiline breaks after "/" (e.g. H.S./\P9'-0" CLG.)
   (vl-string-trim " " s)
 )
 
