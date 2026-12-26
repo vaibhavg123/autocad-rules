@@ -2,6 +2,7 @@
 ;;; panel_manifest.lsp  (Hosted on GitHub)
 ;;; Mirrors views/layer_organizer.html:
 ;;;   - Layout Dropdown + Refresh button (syncs latest manifest & config from GitHub)
+;;;   - Per-layout Settings loaded automatically from *SH-LAYOUT-OPTS*
 ;;;   - 3 Tabs: Home (4 grouped cards) | Settings | Scale % Calculator
 ;;; ==========================================================================
 
@@ -54,10 +55,9 @@
 (if (null *SH-ACTIVE-TAB*)      (setq *SH-ACTIVE-TAB* "home"))
 (if (null *SH-SCALE-IN1*)       (setq *SH-SCALE-IN1* "0.5998"))
 (if (null *SH-SCALE-IN2*)       (setq *SH-SCALE-IN2* ""))
-(if (null *SH-PANEL-OPTS*)      (setq *SH-PANEL-OPTS* '()))
 
-;; Ensure all option keys exist (safe across live Refresh)
-(foreach pair
+;; Fallback defaults if a layout config omits *SH-LAYOUT-OPTS* or any single key
+(defun sh--default-opts ( )
   (list
     (cons 'gfxConvert    "0")
     (cons 'gfxExisting   "1")
@@ -74,10 +74,37 @@
     (cons 'alignRadius   "60")
     (cons 'alignRotate   "0")
     (cons 'alignRotCCW   "0")
+    (cons 'stdFontName   "Garamond")
+    (cons 'stdFontStyle  "Regular")
+    (cons 'stdRemoveUl   "1")
+    (cons 'stdSizeRooms  "10")
+    (cons 'stdSizeRooms2 "8")
+    (cons 'stdSizeDims   "8")
+    (cons 'stdSizeCeil   "6")
+    (cons 'stdSizeSmall  "5")
   )
-  (if (not (assoc (car pair) *SH-PANEL-OPTS*))
-    (setq *SH-PANEL-OPTS* (append *SH-PANEL-OPTS* (list pair)))
+)
+
+;; Fetch selected layout config and apply its *SH-LAYOUT-OPTS* to *SH-PANEL-OPTS*
+(defun sh--sync-layout-opts (idx offline / layoutPair cfgPath merged pair val)
+  (if (and *SH-LAYOUTS* (>= idx 0) (< idx (length *SH-LAYOUTS*)))
+    (progn
+      (setq layoutPair (nth idx *SH-LAYOUTS*)
+            cfgPath    (cdr layoutPair)
+            *SH-LAYOUT-OPTS* nil)
+      (princ (strcat "\n[SHPanel] Loading settings for: " (car layoutPair) "..."))
+      (sh-fetch-and-load cfgPath offline)
+    )
   )
+  (setq merged '())
+  (foreach pair (sh--default-opts)
+    (setq val (if (and (boundp '*SH-LAYOUT-OPTS*) (assoc (car pair) *SH-LAYOUT-OPTS*))
+                (cdr (assoc (car pair) *SH-LAYOUT-OPTS*))
+                (cdr pair)))
+    (setq merged (append merged (list (cons (car pair) (if val val "")))))
+  )
+  (setq *SH-PANEL-OPTS* merged
+        *SH-LOADED-LAYOUT-IDX* idx)
 )
 
 (defun sh--opt-get (k / v)
@@ -186,7 +213,24 @@
       (princ "    : toggle   { key = \"alignRotate\";  label = \"Rotate non-horizontal text 90 deg\"; }\n" f)
       (princ "    : toggle   { key = \"alignRotCCW\";  label = \"  Anticlockwise (unchecked = Clockwise)\"; }\n" f)
       (princ "  }\n" f)
-      (princ "  : text { label = \"Note: Text libraries are loaded from the selected GitHub layout.\"; }\n" f)
+      (princ "  : boxed_column {\n" f)
+      (princ "    label = \"Text Standards (Apply Standards)\";\n" f)
+      (princ "    : row {\n" f)
+      (princ "      : edit_box { key = \"stdFontName\";  label = \"Font:\";  edit_width = 14; }\n" f)
+      (princ "      : edit_box { key = \"stdFontStyle\"; label = \"Style:\"; edit_width = 10; }\n" f)
+      (princ "    }\n" f)
+      (princ "    : toggle { key = \"stdRemoveUl\"; label = \"Remove underline from all standard texts\"; }\n" f)
+      (princ "    : row {\n" f)
+      (princ "      : edit_box { key = \"stdSizeRooms\";  label = \"Rooms:\";  edit_width = 5; }\n" f)
+      (princ "      : edit_box { key = \"stdSizeRooms2\"; label = \"Rooms2:\"; edit_width = 5; }\n" f)
+      (princ "      : edit_box { key = \"stdSizeDims\";   label = \"Dims:\";   edit_width = 5; }\n" f)
+      (princ "    }\n" f)
+      (princ "    : row {\n" f)
+      (princ "      : edit_box { key = \"stdSizeCeil\";   label = \"Ceiling:\"; edit_width = 5; }\n" f)
+      (princ "      : edit_box { key = \"stdSizeSmall\";  label = \"Small:\";   edit_width = 5; }\n" f)
+      (princ "    }\n" f)
+      (princ "  }\n" f)
+      (princ "  : text { label = \"Defaults load from the selected GitHub layout.\"; }\n" f)
       (princ "  spacer_1;\n" f)
       (princ "  : button { key = \"cancel\"; label = \"Close\"; is_cancel = true; fixed_width = true; alignment = centered; }\n" f)
       (princ "}\n\n" f)
@@ -224,7 +268,8 @@
   (end_list)
   (if (>= *SH-LAST-LAYOUT-IDX* (length *SH-LAYOUTS*)) (setq *SH-LAST-LAYOUT-IDX* 0))
   (set_tile "layout_dd" (itoa *SH-LAST-LAYOUT-IDX*))
-  (action_tile "layout_dd"    "(setq *SH-LAST-LAYOUT-IDX* (atoi $value))")
+  ;; Switching layout triggers status 4 to reload that layout's *SH-LAYOUT-OPTS*
+  (action_tile "layout_dd"    "(setq *SH-LAST-LAYOUT-IDX* (atoi $value)) (done_dialog 4)")
   (action_tile "btn_refresh"  "(done_dialog 3)")
 
   (action_tile "tab_home"     "(setq *SH-ACTIVE-TAB* \"home\")     (done_dialog 2)")
@@ -256,6 +301,11 @@
 ;; Main entry point called by local sh_panel_loader.lsp
 (defun sh-open-panel (offline / dclPath dclId status selTool flatTools idx dlgName
                                 layoutPair toolSpec cfgPath scriptPath fnSym okCfg okScr)
+  ;; Load selected layout's settings on first open or if layout changed
+  (if (or (null *SH-PANEL-OPTS*) (/= *SH-LOADED-LAYOUT-IDX* *SH-LAST-LAYOUT-IDX*))
+    (sh--sync-layout-opts *SH-LAST-LAYOUT-IDX* offline)
+  )
+
   (setq dclPath (sh--build-dcl))
   (if (null dclPath) (progn (princ "\n[SHPanel] ERROR: Could not create DCL file.") (exit)))
 
@@ -264,8 +314,11 @@
         selTool   nil
         status    2)
 
-  ;; Tab loop: status 2 = switch tab, 3 = refresh from GitHub, 0 = close, 1 = run selected tool
-  (while (= status 2)
+  ;; Dialog loop: 2 = switch tab, 4 = layout changed, 3 = refresh from GitHub, 0 = close, 1 = run tool
+  (while (or (= status 2) (= status 4))
+    (if (= status 4)
+      (sh--sync-layout-opts *SH-LAST-LAYOUT-IDX* offline)
+    )
     (setq dlgName
       (cond
         ((= *SH-ACTIVE-TAB* "settings") "sh_tab_settings")
@@ -290,7 +343,7 @@
           )
 
           ((= *SH-ACTIVE-TAB* "settings")
-           (foreach k '(gfxConvert gfxExisting gfxHatch gfxFill gfxWhite gfxZeroSize gfxZeroStroke gfxLines gfxOther colorHex tintHex alignSpacing alignRadius alignRotate alignRotCCW)
+           (foreach k '(gfxConvert gfxExisting gfxHatch gfxFill gfxWhite gfxZeroSize gfxZeroStroke gfxLines gfxOther colorHex tintHex alignSpacing alignRadius alignRotate alignRotCCW stdFontName stdFontStyle stdRemoveUl stdSizeRooms stdSizeRooms2 stdSizeDims stdSizeCeil stdSizeSmall)
              (set_tile (vl-symbol-name k) (sh--opt-get k))
              (action_tile (vl-symbol-name k) (strcat "(sh--opt-set '" (vl-symbol-name k) " $value)"))
            )
@@ -316,14 +369,13 @@
 
   (unload_dialog dclId)
 
-  ;; Handle Refresh from GitHub (status = 3)
+  ;; Handle Refresh from GitHub (status = 3): force-reload manifest + active layout settings
   (if (= status 3)
     (progn
       (princ "\n[SHPanel] Refreshing latest panel & config from GitHub...")
+      (setq *SH-LOADED-LAYOUT-IDX* nil)
       (sh-fetch-and-load "panel_manifest.lsp" nil)
-      (if (and *SH-LAYOUTS* (< *SH-LAST-LAYOUT-IDX* (length *SH-LAYOUTS*)))
-        (sh-fetch-and-load (cdr (nth *SH-LAST-LAYOUT-IDX* *SH-LAYOUTS*)) nil)
-      )
+      (sh--sync-layout-opts *SH-LAST-LAYOUT-IDX* nil)
       (princ "\n[SHPanel] Refresh complete.")
       (sh-open-panel nil)
     )
