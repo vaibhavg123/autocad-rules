@@ -29,10 +29,11 @@
 
 ;; ---- String & MTEXT normalization ----
 (defun sh-strip-mtext (s)
-  ;; Remove common MTEXT formatting codes: \P -> space, {\f...;text} -> text
-  (setq s (sh-rx-replace "\\\\P" s " " nil))
-  (setq s (sh-rx-replace "\\\\[A-Za-z][^;]*;" s "" nil))
-  (setq s (sh-rx-replace "[{}]" s "" nil))
+  (setq s (sh-rx-replace "\\\\[PpNn]" s " " nil))        ; paragraph & column breaks -> space
+  (setq s (sh-rx-replace "\\\\~" s " " nil))             ; non-breaking space -> space
+  (setq s (sh-rx-replace "\\\\[LlOoKk]" s "" nil))       ; underline / overline / strikethrough toggles
+  (setq s (sh-rx-replace "\\\\[A-Za-z][^;]*;" s "" nil)) ; font / color / height / alignment codes
+  (setq s (sh-rx-replace "[{}]" s "" nil))               ; grouping braces
   s
 )
 
