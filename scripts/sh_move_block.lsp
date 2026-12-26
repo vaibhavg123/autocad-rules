@@ -1,6 +1,7 @@
 ;;; ==========================================================================
 ;;; scripts/sh_move_block.lsp  (Hosted on GitHub)
-;;; Moves blocks by name to target layers (supports regular & dynamic blocks).
+;;; Moves blocks by name to target layers and explodes them so Illustrator
+;;; DXF import preserves the target layers (TOILET, Sink, etc.).
 ;;; Entry point: (sh-text-step2-run)  |  Command: MOVEBLOCKS
 ;;; ==========================================================================
 (vl-load-com)
@@ -36,7 +37,8 @@
 
 ;; Main entry point (matches panel_manifest.lsp)
 (defun sh-text-step2-run ( / doc layers lockedLays layObj rawMap blkMap pair
-                             ss i n ent obj bName targetLay cntScanned cntMoved cntFailed)
+                             ss i n ent obj bName targetLay exploded subObj
+                             cntScanned cntMoved cntExploded cntFailed)
   (setq doc    (vla-get-ActiveDocument (vlax-get-acad-object))
         layers (vla-get-Layers doc))
 
@@ -63,7 +65,7 @@
     )
   )
 
-  (setq cntScanned 0 cntMoved 0 cntFailed 0)
+  (setq cntScanned 0 cntMoved 0 cntExploded 0 cntFailed 0)
 
   (setq ss (ssget "_X" '((0 . "INSERT"))))
   (if (null ss)
@@ -81,9 +83,22 @@
         (if targetLay
           (progn
             (shmb--ensure-layer doc targetLay)
-            (if (vl-catch-all-error-p (vl-catch-all-apply 'vla-put-Layer (list obj targetLay)))
-              (setq cntFailed (1+ cntFailed))
-              (setq cntMoved (1+ cntMoved))
+            ;; Explode block so actual geometry lives on targetLay for Illustrator DXF import
+            (setq exploded (vl-catch-all-apply 'vlax-invoke (list obj 'Explode)))
+            (if (and exploded (not (vl-catch-all-error-p exploded)))
+              (progn
+                (foreach subObj exploded
+                  (vl-catch-all-apply 'vla-put-Layer (list subObj targetLay))
+                )
+                (vl-catch-all-apply 'vla-Delete (list obj))
+                (setq cntMoved (1+ cntMoved)
+                      cntExploded (1+ cntExploded))
+              )
+              ;; Fallback: if block cannot be exploded, move the block reference itself
+              (if (vl-catch-all-error-p (vl-catch-all-apply 'vla-put-Layer (list obj targetLay)))
+                (setq cntFailed (1+ cntFailed))
+                (setq cntMoved (1+ cntMoved))
+              )
             )
           )
         )
@@ -106,6 +121,7 @@
       "\n================ Move Block Summary ================\n"
       "Blocks scanned: " (itoa cntScanned)
       " | Moved: " (itoa cntMoved)
+      " (Exploded for DXF: " (itoa cntExploded) ")"
       (if (> cntFailed 0) (strcat " | Failed: " (itoa cntFailed)) "") "\n"
       "====================================================\n"
     )
