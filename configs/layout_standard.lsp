@@ -33,6 +33,13 @@
   )
 )
 
+(setq *SH-BLOCK-MAP*
+  '(
+    ("TOILET1" . "TOILET")
+    ("SINKOVL" . "Sink")
+  )
+)
+
 (setq *SH-LIB-ROOMS*
   '(
     "Bed 2 = Bedroom 2"
