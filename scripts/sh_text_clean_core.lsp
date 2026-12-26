@@ -29,9 +29,10 @@
 
 ;; ---- String & MTEXT normalization ----
 (defun sh-strip-mtext (s)
-  (setq s (sh-rx-replace "\\\\P" s " " nil))          ; paragraph break -> space
-  (setq s (sh-rx-replace "\\\\~" s " " nil))          ; non-breaking space -> space
-  (setq s (sh-rx-replace "\\\\[A-Za-z][^;]*;" s "" nil)) ; font/color/height codes
+  (setq s (sh-rx-replace "\\\\P" s " " nil))
+  (setq s (sh-rx-replace "\\\\~" s " " nil))
+  (setq s (sh-rx-replace "\\\\S([^;/#^]*)[/#^]([^;]*);" s "$1/$2" nil))
+  (setq s (sh-rx-replace "\\\\[A-Za-z][^;]*;" s "" nil))
   (setq s (sh-rx-replace "[{}]" s "" nil))
   s
 )
