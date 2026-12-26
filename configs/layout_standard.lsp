@@ -79,6 +79,9 @@
     "Two Car Garage"
     "1 Car Garage = One Car Garage"
     "2 Car Garage = Two Car Garage"
+    "2-Bay Garage"
+    "Office"
+    "Covered Outdoor Living"
     "Study"
     "Cov. Entry"
     "Cov. Patio"
@@ -101,6 +104,9 @@
     "Master Bath"
     "Master Bedroom"
     "POCKET OFFICE"
+    "Unfinished Storage"
+    "Open to Below"
+    "Extended Foyer"
     "W.I.C."
     "WIC = W.I.C."
   )
@@ -133,6 +139,12 @@
     "OPT. CAB."
     "OPT. SINK"
     "OPT. Bar"
+    "Linen"
+    "Open Rail"
+    "Ref."
+    "DW"
+    "D."
+    "W."
     "OPT. FIREPLACE = OPT. FIREPLACE"
   )
 )
