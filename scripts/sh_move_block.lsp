@@ -1,7 +1,8 @@
 ;;; ==========================================================================
 ;;; scripts/sh_move_block.lsp  (Hosted on GitHub)
-;;; Moves blocks by name to target layers and explodes them so Illustrator
-;;; DXF import preserves the target layers (TOILET, Sink, etc.).
+;;; Moves blocks AND their internal block-definition geometry to target layers.
+;;; Keeps each block intact so Illustrator DXF import creates an individual
+;;; <Group> for every block inside the target layer (TOILET, Sink, etc.).
 ;;; Entry point: (sh-text-step2-run)  |  Command: MOVEBLOCKS
 ;;; ==========================================================================
 (vl-load-com)
@@ -35,10 +36,29 @@
   )
 )
 
+;; Recursively move all geometry inside a block definition to targetLay
+(defun shmb--update-blkdef (doc defName targetLay / blkDef subObj subDef)
+  (setq blkDef (vl-catch-all-apply 'vla-Item (list (vla-get-Blocks doc) defName)))
+  (if (and blkDef (not (vl-catch-all-error-p blkDef)))
+    (vlax-for subObj blkDef
+      (vl-catch-all-apply 'vla-put-Layer (list subObj targetLay))
+      ;; If there is a nested block inside, update its definition too
+      (if (= (vla-get-ObjectName subObj) "AcDbBlockReference")
+        (progn
+          (setq subDef (vl-catch-all-apply 'vla-get-Name (list subObj)))
+          (if (and subDef (not (vl-catch-all-error-p subDef)))
+            (shmb--update-blkdef doc subDef targetLay)
+          )
+        )
+      )
+    )
+  )
+)
+
 ;; Main entry point (matches panel_manifest.lsp)
 (defun sh-text-step2-run ( / doc layers lockedLays layObj rawMap blkMap pair
-                             ss i n ent obj bName targetLay exploded subObj
-                             cntScanned cntMoved cntExploded cntFailed)
+                             ss i n ent obj bName rawDefName targetLay updatedDefs
+                             cntScanned cntMoved cntFailed)
   (setq doc    (vla-get-ActiveDocument (vlax-get-acad-object))
         layers (vla-get-Layers doc))
 
@@ -65,7 +85,7 @@
     )
   )
 
-  (setq cntScanned 0 cntMoved 0 cntExploded 0 cntFailed 0)
+  (setq cntScanned 0 cntMoved 0 cntFailed 0 updatedDefs '())
 
   (setq ss (ssget "_X" '((0 . "INSERT"))))
   (if (null ss)
@@ -83,22 +103,20 @@
         (if targetLay
           (progn
             (shmb--ensure-layer doc targetLay)
-            ;; Explode block so actual geometry lives on targetLay for Illustrator DXF import
-            (setq exploded (vl-catch-all-apply 'vlax-invoke (list obj 'Explode)))
-            (if (and exploded (not (vl-catch-all-error-p exploded)))
+
+            ;; 1. Update the actual block definition (handles dynamic *U... blocks too)
+            (setq rawDefName (vla-get-Name obj))
+            (if (not (member (strcase rawDefName) updatedDefs))
               (progn
-                (foreach subObj exploded
-                  (vl-catch-all-apply 'vla-put-Layer (list subObj targetLay))
-                )
-                (vl-catch-all-apply 'vla-Delete (list obj))
-                (setq cntMoved (1+ cntMoved)
-                      cntExploded (1+ cntExploded))
+                (shmb--update-blkdef doc rawDefName targetLay)
+                (setq updatedDefs (cons (strcase rawDefName) updatedDefs))
               )
-              ;; Fallback: if block cannot be exploded, move the block reference itself
-              (if (vl-catch-all-error-p (vl-catch-all-apply 'vla-put-Layer (list obj targetLay)))
-                (setq cntFailed (1+ cntFailed))
-                (setq cntMoved (1+ cntMoved))
-              )
+            )
+
+            ;; 2. Move the block reference itself (keeps it unexploded = <Group> in Illustrator)
+            (if (vl-catch-all-error-p (vl-catch-all-apply 'vla-put-Layer (list obj targetLay)))
+              (setq cntFailed (1+ cntFailed))
+              (setq cntMoved (1+ cntMoved))
             )
           )
         )
@@ -114,14 +132,14 @@
     )
   )
 
+  (vla-Regen doc acAllViewports)
   (vla-EndUndoMark doc)
 
   (princ
     (strcat
       "\n================ Move Block Summary ================\n"
       "Blocks scanned: " (itoa cntScanned)
-      " | Moved: " (itoa cntMoved)
-      " (Exploded for DXF: " (itoa cntExploded) ")"
+      " | Moved (kept as blocks): " (itoa cntMoved)
       (if (> cntFailed 0) (strcat " | Failed: " (itoa cntFailed)) "") "\n"
       "====================================================\n"
     )
