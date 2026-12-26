@@ -21,6 +21,7 @@
   '(
     ("1. Clean plan"
       (
+        ("Flatten All Layers"              "scripts/sh_flatten_layers.lsp"  sh-flatten-layers-run)
         ("Clean Graphics"                  "scripts/sh_graphic_clean.lsp"   sh-graphic-clean-run)
         ("Clean Texts"                     "scripts/sh_text_clean_core.lsp" sh-text-clean-run)
         ("Move Block"                      "scripts/sh_move_block.lsp"      sh-text-step2-run)
@@ -41,10 +42,9 @@
     ("4. Tools"
       (
         ("Room Dim (RM3)"                  "scripts/sh_rm3_dims.lsp"        sh-rm3-run)
-        ("Rename Texts"                    "scripts/sh_rename_texts.lsp"    sh-rename-texts-run)
+        ("Select Same"                    "scripts/SelSameAutoMulti.lsp"    SelSameAutoMulti-run)
         ("Clean Layer Names"               "scripts/sh_clean_layers.lsp"    sh-clean-layers-run)
         ("Text Background"                 "scripts/sh_text_bg.lsp"         sh-text-bg-run)
-        ("Flatten All Layers"              "scripts/sh_flatten_layers.lsp"  sh-flatten-layers-run)
       )
     )
   )
