@@ -106,8 +106,8 @@
   ;; Read settings from panel (or defaults)
   (setq spacing    (shav--opt-num  'alignSpacing 0.0)
         radius     (shav--opt-num  'alignRadius  60.0)
-        rotEnabled (shav--opt-bool 'alignRotate  nil)
-        rotCCW     (shav--opt-bool 'alignRotCCW  nil))
+        rotCCW     (shav--opt-bool 'alignRotCCW  nil)
+        rotEnabled (or (shav--opt-bool 'alignRotate nil) rotCCW))
   (if (<= radius 0.0) (setq radius 60.0))
   (setq rotAngle (if rotCCW (/ pi 2.0) (- (/ pi 2.0))))
 
