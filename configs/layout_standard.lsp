@@ -1,6 +1,6 @@
 ;;; ==========================================================================
-;;; config_libraries.lsp  (Hosted on GitHub)
-;;; Edit settings and text libraries directly here.
+;;; configs/layout_standard.lsp  (Hosted on GitHub)
+;;; Edit settings, panel defaults, and text libraries directly here.
 ;;; Format: "Find = Replace" (rename + sort)  |  "Find" (sort only)
 ;;; ==========================================================================
 
@@ -30,6 +30,59 @@
     (cons 'KEEP_TWO_LINE_BREAK        T)     ; T = join with \P (2 lines for MTEXT), nil = space
     (cons 'CENTER_ALL_TEXT_AT_END     T)     ; center-justify processed texts
     (cons 'CENTER_ONLY_SORTED_TEXT    nil)   ; nil = all scanned texts, T = only sorted texts
+  )
+)
+
+;; Per-layout Settings Tab defaults ("1" = checked, "0" = unchecked)
+(setq *SH-LAYOUT-OPTS*
+  (list
+    ;; Graphics Cleaning
+    (cons 'gfxConvert    "0")
+    (cons 'gfxExisting   "1")
+    (cons 'gfxHatch      "1")
+    (cons 'gfxFill       "1")
+    (cons 'gfxWhite      "1")
+    (cons 'gfxZeroSize   "1")
+    (cons 'gfxZeroStroke "1")
+    (cons 'gfxLines      "1")
+    (cons 'gfxOther      "1")
+
+    ;; Colours & Vertical Alignment
+    (cons 'colorHex      "#0a2041")
+    (cons 'tintHex       "#5E7E94")
+    (cons 'alignSpacing  "0")
+    (cons 'alignRadius   "60")
+    (cons 'alignRotate   "0")
+    (cons 'alignRotCCW   "0")
+
+    ;; Text Standards (Apply Standards)
+    (cons 'stdFontName   "Garamond")
+    (cons 'stdFontStyle  "Regular")
+    (cons 'stdRemoveUl   "1")
+    (cons 'stdSizeRooms  "10")
+    (cons 'stdSizeRooms2 "8")
+    (cons 'stdSizeDims   "8")
+    (cons 'stdSizeCeil   "6")
+    (cons 'stdSizeSmall  "5")
+  )
+)
+
+;; Per-layer Text Standards (leading & underline defaults; overridden by Settings tab)
+(setq *SH-TEXT-STANDARDS*
+  '(
+    ;; (key layerName size fontName fontStyle leading underline)
+    (rooms      "Room Names"     10.0 "Garamond" "Regular" 10.0 nil)
+    (rooms2     "Room Names 2"    8.0 "Garamond" "Regular"  8.0 nil)
+    (dimensions "Dimensions"      8.0 "Garamond" "Regular"  nil nil)
+    (ceiling    "Ceiling Height"  6.0 "Garamond" "Regular"  nil nil)
+    (small      "Small"           5.0 "Garamond" "Regular"  nil nil)
+  )
+)
+
+(setq *SH-TEXT-COMMON*
+  '(
+    (horizontalScale . 100.0)
+    (verticalScale   . 100.0)
   )
 )
 
@@ -161,6 +214,8 @@
     "UP. 16 EQ RISERS = UP"
     "DN. 16 EQ. RISERS = DN"
     "DN 16 EQ. RISERS = DN"
+    "DN. 16 EQ RISERS = DN"
+    "DN 16 EQ RISERS = DN"
     "LINE OF FLOOR ABOVE"
     "RANGE w/ MICRO/VENT HOOD ABV. = RANGE"
     "OPT. FIREPLACE = OPT. FIREPLACE"
