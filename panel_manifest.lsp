@@ -42,7 +42,8 @@
     ("4. Tools"
       (
         ("Room Dim (RM3)"                  "scripts/sh_rm3_dims.lsp"        sh-rm3-run)
-        ("Select Same"                    "scripts/SelSameAutoMulti.lsp"    SelSameAutoMulti-run)
+        ("Select Same"                     "scripts/SelSameAutoMulti.lsp"   SelSameAutoMulti-run)
+        ("Explode XCLIP (XKEEP)"           "scripts/sh_xkeep.lsp"           sh-xkeep-run)
         ("Clean Layer Names"               "scripts/sh_clean_layers.lsp"    sh-clean-layers-run)
         ("Text Background"                 "scripts/sh_text_bg.lsp"         sh-text-bg-run)
       )
