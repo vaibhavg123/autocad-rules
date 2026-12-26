@@ -150,7 +150,10 @@
     "UP 16 EQ = UP"
     "Open Rail 1"
     "UP 16 EQ RISERS = UP"
+    "UP. 16 EQ RISERS = UP"
     "DN 16 EQ RISERS = DN"
+    "DN. 16 EQ RISERS = DN"
+    "LINE OF FLOOR ABOVE"
     "RANGE w/ MICRO/VENT HOOD ABV. = RANGE"
     "OPT. FIREPLACE = OPT. FIREPLACE"
   )
@@ -160,11 +163,21 @@
   '(
     "CLG"
     "ceiling height"
+    "8'-0\" CEILING"
     "9'-0\" CEILING"
+    "10'-0\" CEILING"
+    "CPT./8'-0\" CLG. = 8'-0\" CEILING"
     "CPT./9'-0\" CLG. = 9'-0\" CEILING"
+    "CPT./10'-0\" CLG. = 10'-0\" CEILING"
+    "CPT./SLOPE TO 8'-0\" CLG. = 8'-0\" CEILING"
     "CPT./SLOPE TO 9'-0\" CLG. = 9'-0\" CEILING"
     "CPT./SLOPE TO 10'-0\" CLG. = 10'-0\" CEILING"
+    "H.S./8'-0\" CLG. = 8'-0\" CEILING"
     "H.S./9'-0\" CLG. = 9'-0\" CEILING"
+    "H.S./10'-0\" CLG. = 10'-0\" CEILING"
+    "CONC./8'-0\" CLG. = 8'-0\" CEILING"
     "CONC./9'-0\" CLG. = 9'-0\" CEILING"
+    "CONC./10'-0\" CLG. = 10'-0\" CEILING"
   )
+)
 )
