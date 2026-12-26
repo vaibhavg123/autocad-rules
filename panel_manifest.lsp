@@ -22,7 +22,7 @@
       (
         ("Clean Graphics"                  "scripts/sh_graphic_clean.lsp"   sh-graphic-clean-run)
         ("Clean Texts"                     "scripts/sh_text_clean_core.lsp" sh-text-clean-run)
-        ("Combine Split + Rename + Center" "scripts/sh_text_step2.lsp"      sh-text-step2-run)
+        ("Move Block"                      "scripts/sh_move_block.lsp"      sh-text-step2-run)
       )
     )
     ("2. Format text"
